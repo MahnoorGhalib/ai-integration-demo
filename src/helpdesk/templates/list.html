@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" action="/" class="filters">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search tickets…" aria-label="Search">
+    {% if ai_on.search %}
+    <label class="check"><input type="checkbox" name="semantic" value="1" {{ 'checked' if semantic }}> similar meaning (AI)</label>
+    {% endif %}
+    <select name="status" aria-label="Status"><option value="">All statuses</option>
+      {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if s == status }}>{{ s }}</option>{% endfor %}</select>
+    <select name="category" aria-label="Category"><option value="">All categories</option>
+      {% for c in categories %}<option value="{{ c }}" {{ 'selected' if c == category }}>{{ c.replace('_', ' ') }}</option>{% endfor %}</select>
+    <button type="submit">Filter</button>
+  </form>
+  <div class="counts">{% for s in statuses %}<span class="pill {{ s }}">{{ s }} {{ counts.get(s, 0) }}</span>{% endfor %}</div>
+</div>
+{% if search %}<p class="note">Semantic search ({{ search.method }}): best matches for “{{ q }}”.</p>{% endif %}
+<table class="tickets">
+  <thead><tr><th>#</th><th>Subject</th><th>Customer</th><th>Category</th><th>Priority</th>
+    {% if ai_on.autotag %}<th>Sentiment</th>{% endif %}<th>Status</th><th>Created</th></tr></thead>
+  <tbody>
+  {% for t in tickets %}{% set tag = tags.get(t.id) %}
+    <tr>
+      <td>{{ t.id }}</td>
+      <td><a href="/tickets/{{ t.id }}">{{ t.subject }}</a>{% if t.score is defined %} <span class="score">{{ t.score }}</span>{% endif %}</td>
+      <td>{{ t.customer if t.customer is string else t.customer.name }}</td>
+      <td>{% if t.category %}{{ t.category.replace('_', ' ') }}{% elif tag %}<span class="ai-tag" title="suggested by AI">{{ tag.category.replace('_', ' ') }}</span>{% else %}<span class="muted">new</span>{% endif %}</td>
+      <td>{% if t.priority %}<span class="prio {{ t.priority }}">{{ t.priority }}</span>{% elif tag %}<span class="ai-tag prio {{ tag.priority }}" title="suggested by AI">{{ tag.priority }}</span>{% else %}<span class="muted">–</span>{% endif %}</td>
+      {% if ai_on.autotag %}<td>{% if tag %}<span class="mood {{ tag.sentiment }}">{{ tag.sentiment }}</span>{% endif %}</td>{% endif %}
+      <td><span class="pill {{ t.status }}">{{ t.status }}</span></td>
+      <td class="muted">{{ t.created_at }}</td>
+    </tr>
+  {% else %}<tr><td colspan="8" class="muted">No tickets found.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

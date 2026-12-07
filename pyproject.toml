@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-integration-demo"
+version = "1.0.0"
+description = "Adding AI to an existing FastAPI helpdesk without rebuilding it: auto-tagging, reply drafts, summaries, semantic search and a daily digest behind feature flags, with timeouts, retries, caching, cost logging, versioned prompts and personal-data masking."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Mahnoor Ghalib" }]
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "jinja2>=3.1",
+  "pydantic>=2.6",
+  "numpy>=1.26",
+  "python-dotenv>=1.0",
+  "langchain-core>=0.3",
+  "langchain-google-genai>=2.0",
+  "langchain-ollama>=0.2",
+  "langchain-openai>=0.2",
+]
+
+[project.optional-dependencies]
+embeddings = ["fastembed>=0.3"]
+dev = ["pytest>=8", "ruff>=0.5", "httpx>=0.27"]
+record = ["playwright>=1.45", "pillow>=10"]
+
+[project.scripts]
+helpdesk = "helpdesk.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+helpdesk = ["templates/*.html", "static/*", "ai/prompts/*/*.md"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "src"]

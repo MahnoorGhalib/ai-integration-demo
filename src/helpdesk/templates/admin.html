@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}AI usage{% endblock %}
+{% block content %}
+<h1>AI usage</h1>
+<div class="stats">
+  <div class="stat"><span>Model</span><strong>{{ report.provider }} · {{ report.model }}</strong></div>
+  <div class="stat"><span>AI calls</span><strong>{{ report.totals.calls }}</strong></div>
+  <div class="stat"><span>Tokens</span><strong>{{ '{:,}'.format(report.totals.tokens or 0) }}</strong></div>
+  <div class="stat"><span>Cost (USD)</span><strong>${{ '%.4f'|format(report.totals.cost_usd or 0) }}</strong></div>
+  <div class="stat"><span>Cache hits</span><strong>{{ report.totals.cached or 0 }}</strong></div>
+  <div class="stat {{ 'bad' if report.totals.errors }}"><span>Errors</span><strong>{{ report.totals.errors or 0 }}</strong></div>
+</div>
+
+<h2>Features</h2>
+<div class="flags">
+  {% for name, on in report.features.items() %}<span class="flag {{ 'on' if on else 'off' }}">{{ name }}: {{ 'on' if on else 'off' }}</span>{% endfor %}
+  <span class="flag {{ 'on' if report.masking else 'off' }}">personal-data masking: {{ 'on' if report.masking else 'off' }}</span>
+</div>
+
+<h2>Per feature</h2>
+<table class="tickets">
+  <thead><tr><th>Feature</th><th>Prompt</th><th>Calls</th><th>OK</th><th>Cached</th><th>Errors</th><th>Tokens in</th><th>Tokens out</th><th>Cost (USD)</th><th>Avg ms</th><th>Masked items</th></tr></thead>
+  <tbody>
+  {% for f in report.per_feature %}
+    <tr><td>{{ f.feature }}</td><td>{{ report.prompt_versions.get(f.feature, '–') }}</td><td>{{ f.calls }}</td><td>{{ f.ok }}</td><td>{{ f.cached }}</td>
+      <td class="{{ 'bad' if f.errors }}">{{ f.errors }}</td><td>{{ f.input_tokens }}</td><td>{{ f.output_tokens }}</td>
+      <td>${{ '%.6f'|format(f.cost_usd or 0) }}</td><td>{{ f.avg_ms|int if f.avg_ms is not none else '–' }}</td><td>{{ f.masked_items }}</td></tr>
+  {% else %}<tr><td colspan="11" class="muted">No AI calls yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+<p class="muted">Prices: ${{ report.prices_per_1m.input }} / ${{ report.prices_per_1m.output }} per 1M input / output tokens (set in .env).
+  Token counts come from the provider; where it doesn't report them (demo, some local models) they are estimated at about 4 characters per token.
+  Cache: {{ report.cache.entries }} entries, {{ report.cache.hits }} hits. Replies in the outbox (sent by agents): {{ outbox }}.</p>
+
+<h2>Recent errors</h2>
+{% if report.recent_errors %}
+<table class="tickets"><thead><tr><th>Time</th><th>Feature</th><th>Status</th><th>Attempts</th><th>Error</th></tr></thead><tbody>
+{% for e in report.recent_errors %}<tr><td>{{ e.created_at }}</td><td>{{ e.feature }}</td><td>{{ e.status }}</td><td>{{ e.attempts }}</td><td>{{ e.error }}</td></tr>{% endfor %}
+</tbody></table>
+{% else %}<p class="muted">None. When the model fails or times out, the helpdesk keeps working without the AI feature and the error shows up here.</p>{% endif %}
+
+{% if report.features.digest %}
+<h2>Daily digest</h2>
+{% if digest %}
+<p class="muted">For {{ digest.date }} · {{ 'written by the model' if digest.source == 'ai' else 'plain fallback (AI unavailable)' }} · ready to paste into an e-mail</p>
+<pre class="digest" id="digest-text">{{ digest.text }}</pre>
+<button class="small" onclick="navigator.clipboard.writeText(document.getElementById('digest-text').innerText)">Copy</button>
+{% else %}<p><a class="button" href="/admin/ai?digest=1">Write today's digest</a></p>{% endif %}
+{% endif %}
+{% endblock %}

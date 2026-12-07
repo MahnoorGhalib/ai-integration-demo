@@ -1,0 +1,22 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # No API key and no embedding model: the demo model and the keyword fallback are used.
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: pytest -q
+      - run: helpdesk seed
+      - run: helpdesk tag --all
+      - run: helpdesk digest
+      # With every AI feature off, the app is the helpdesk from before: the digest command reports "off" (exit 1).
+      - run: |
+          set +e
+          AI_ENABLED=false helpdesk digest
+          test $? -eq 1

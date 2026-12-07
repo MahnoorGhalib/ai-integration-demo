@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}New ticket{% endblock %}
+{% block content %}
+<section class="narrow">
+  <h1>New ticket</h1>
+  <p class="muted">As if the customer had written in through the contact form.</p>
+  <form id="new-ticket" onsubmit="createTicket(event)">
+    <label>Customer
+      <select id="n-customer">{% for c in customers %}<option value="{{ c.email }}">{{ c.name }} ({{ c.language }})</option>{% endfor %}</select></label>
+    <label>Order number (optional) <input id="n-order" placeholder="NW-10412"></label>
+    <label>Subject <input id="n-subject" required></label>
+    <label>Message <textarea id="n-body" rows="7" required></textarea></label>
+    <button type="submit" class="primary">Create ticket</button>
+    <p id="new-status" class="muted"></p>
+  </form>
+</section>
+{% endblock %}

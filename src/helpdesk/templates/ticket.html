@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}#{{ ticket.id }} {{ ticket.subject }}{% endblock %}
+{% block content %}
+<div class="ticket-layout" data-ticket="{{ ticket.id }}">
+<section class="thread">
+  <h1>#{{ ticket.id }} {{ ticket.subject }} <span class="pill {{ ticket.status }}">{{ ticket.status }}</span></h1>
+
+  {% if tags %}
+  <div class="ai-box" id="ai-tags">
+    <span class="ai-label">AI tags</span>
+    <span class="ai-tag">{{ tags.category.replace('_', ' ') }}</span>
+    <span class="ai-tag prio {{ tags.priority }}">{{ tags.priority }}</span>
+    <span class="mood {{ tags.sentiment }}">{{ tags.sentiment }}</span>
+    {% if not ticket.category or not ticket.priority %}
+    <button class="small" onclick="applyTags('{{ tags.category }}', '{{ tags.priority }}')">Apply to ticket</button>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if summary and summary.summary %}
+  <div class="ai-box summary"><span class="ai-label">AI summary</span> {{ summary.summary }}</div>
+  {% endif %}
+
+  {% for m in ticket.messages %}
+  <article class="msg {{ m.author_type }}">
+    <header><strong>{{ m.author }}</strong> <span class="muted">{{ m.created_at }}</span>
+      {% if m.ai_assisted %}<span class="ai-tag small-tag">edited AI draft</span>{% endif %}</header>
+    <p>{{ m.body }}</p>
+  </article>
+  {% endfor %}
+
+  <form class="reply" onsubmit="sendReply(event)">
+    <div class="reply-head">
+      <h2>Reply</h2>
+      {% if ai_on.reply %}<button type="button" id="suggest" onclick="suggestReply()">✨ Suggest a reply</button>{% endif %}
+    </div>
+    <p class="note" id="draft-note" hidden>This is an AI draft. Check and edit it: nothing is sent until you press Send.</p>
+    <textarea id="reply-body" rows="9" placeholder="Write your reply…" required></textarea>
+    <input type="hidden" id="ai-assisted" value="0">
+    <div class="reply-foot">
+      <input id="agent" value="Sam (Support)" aria-label="Agent name" required>
+      <button type="submit" class="primary">Send reply</button>
+    </div>
+    <p id="reply-status" class="muted"></p>
+  </form>
+</section>
+
+<aside>
+  <div class="card">
+    <h3>Customer</h3>
+    <p><strong>{{ ticket.customer.name }}</strong><br>{{ ticket.customer.email }}<br>{{ ticket.customer.phone }}<br>
+      {{ ticket.customer.city }}, {{ ticket.customer.country }} · {{ 'German' if ticket.customer.language == 'de' else 'English' }}</p>
+  </div>
+  <div class="card">
+    <h3>Orders</h3>
+    {% for o in ticket.orders %}
+    <p class="order {{ 'current' if ticket.order and o.id == ticket.order.id }}"><strong>{{ o.number }}</strong> · {{ o.status }}<br>
+      <span class="muted">{{ o['items'] }}</span><br><span class="muted">{{ o.ordered_at[:10] }} · €{{ '%.2f'|format(o.total) }}{% if o.tracking %} · {{ o.carrier }} {{ o.tracking }}{% endif %}</span></p>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <h3>Ticket</h3>
+    <label>Status <select id="f-status">{% for s in statuses %}<option {{ 'selected' if s == ticket.status }}>{{ s }}</option>{% endfor %}</select></label>
+    <label>Category <select id="f-category"><option value="">–</option>{% for c in categories %}<option value="{{ c }}" {{ 'selected' if c == ticket.category }}>{{ c.replace('_', ' ') }}</option>{% endfor %}</select></label>
+    <label>Priority <select id="f-priority"><option value="">–</option>{% for p in priorities %}<option {{ 'selected' if p == ticket.priority }}>{{ p }}</option>{% endfor %}</select></label>
+    <button class="small" onclick="saveTicket()">Save</button>
+  </div>
+  {% if ai_on.search %}
+  <div class="card">
+    <h3>Similar tickets <span class="ai-label">AI</span></h3>
+    <div id="similar" class="muted">Loading…</div>
+  </div>
+  {% endif %}
+</aside>
+</div>
+{% endblock %}
